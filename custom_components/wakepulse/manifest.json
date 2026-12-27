@@ -1,0 +1,10 @@
+{
+  "domain": "wakepulse",
+  "name": "WakePulse",
+  "codeowners": ["@direhawks"],
+  "config_flow": true,
+  "dependencies": ["frontend","http","media_player"],
+  "documentation": "https://github.com/direhawks/wakepulse",
+  "iot_class": "local_push",
+  "version": "1.0.0"
+}

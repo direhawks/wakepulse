@@ -1,0 +1,65 @@
+name: WakePulse
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  integration:
+    name: Regression · alarms and storage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: |
+          python -m pip install homeassistant==2025.12.5
+          python -m unittest discover -s tests -v
+          PYTHONPATH=. python tests/smoke.py
+  dashboard:
+    name: Regression · HomePulse dialog
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: |
+          node --check custom_components/wakepulse/wakepulse.js
+          python3 -m pip install playwright==1.56.0
+          python3 tests/browser.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: wakepulse.png
+  publish:
+    needs: [integration, dashboard]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: screenshot
+      - name: Publish and verify WakePulse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v$(jq -er .version custom_components/wakepulse/manifest.json)
+          git archive --format=zip -o wakepulse.zip HEAD:custom_components/wakepulse
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" wakepulse.zip wakepulse.png --target "$GITHUB_SHA" --title "WakePulse $tag" --notes-file CHANGELOG.md
+          fi
+          gh release download "$tag" -p wakepulse.zip -D verify
+          cmp wakepulse.zip verify/wakepulse.zip
