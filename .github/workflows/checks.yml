@@ -58,6 +58,9 @@ jobs:
           set -euo pipefail
           tag=v$(jq -er .version custom_components/wakepulse/manifest.json)
           git archive --format=zip -o wakepulse.zip HEAD:custom_components/wakepulse
+          for image in brand/icon.png brand/icon@2x.png; do
+            unzip -p wakepulse.zip "$image" | cmp - "custom_components/wakepulse/$image"
+          done
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" wakepulse.zip wakepulse.png --target "$GITHUB_SHA" --title "WakePulse $tag" --notes-file CHANGELOG.md
           fi

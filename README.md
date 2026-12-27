@@ -7,7 +7,7 @@ Shared music alarms for Home Assistant. Tap your HomePulse clock to see the next
 ### Setup
 
 1. Add `direhawks/wakepulse` as a custom **Integration** in HACS. Install, restart Home Assistant, then add **WakePulse** in Devices & services. Reload the dashboard.
-2. In HomePulse 1.12 or later, set the clock's tap action to **Navigate** and the path to `/wakepulse`. Keep your hold action.
+2. In HomePulse 1.13 or later, select **Open WakePulse** for the clock tap. In 1.12, set the clock's tap action to **Navigate** and the path to `/wakepulse`. Keep your hold action.
 3. Pick a Music Assistant player that supports browsing, then choose music from its library. **Play** starts actual playback at the selected volume. Use **Stop** to end it.
 
 Leave weekdays blank for a one-time alarm. Times follow Home Assistant's time zone. Missing DST minutes are skipped. Alarms missed by a minute or more are skipped. Administrators share the schedule. Avoid overlapping alarms on one player. Recreate existing YAML alarms manually and disable duplicates.

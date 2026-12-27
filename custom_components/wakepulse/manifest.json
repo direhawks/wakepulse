@@ -6,5 +6,5 @@
   "dependencies": ["frontend","http","media_player"],
   "documentation": "https://github.com/direhawks/wakepulse",
   "iot_class": "local_push",
-  "version": "1.0.0"
+  "version": "1.0.1"
 }
