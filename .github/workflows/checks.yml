@@ -61,8 +61,24 @@ jobs:
           for image in brand/icon.png brand/icon@2x.png; do
             unzip -p wakepulse.zip "$image" | cmp - "custom_components/wakepulse/$image"
           done
+          created=false
           if ! gh release view "$tag" >/dev/null 2>&1; then
+            created=true
             gh release create "$tag" wakepulse.zip wakepulse.png --target "$GITHUB_SHA" --title "WakePulse $tag" --notes-file CHANGELOG.md
           fi
           gh release download "$tag" -p wakepulse.zip -D verify
-          cmp wakepulse.zip verify/wakepulse.zip
+          if [[ "$created" == true ]]; then
+            cmp wakepulse.zip verify/wakepulse.zip
+          else
+            # A tree archive uses the current time. Compare all names, modes
+            # and uncompressed bytes without extracting untrusted paths.
+            python3 - wakepulse.zip verify/wakepulse.zip <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as expected, zipfile.ZipFile(sys.argv[2]) as actual:
+              if expected.namelist() != actual.namelist():
+                  sys.exit("Release file list differs")
+              for a, b in zip(expected.infolist(), actual.infolist()):
+                  if (a.external_attr, a.file_size) != (b.external_attr, b.file_size) or expected.read(a) != actual.read(b):
+                      sys.exit("Release entry differs: " + a.filename)
+          PY
+          fi
