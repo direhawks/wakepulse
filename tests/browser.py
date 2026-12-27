@@ -37,13 +37,19 @@ with sync_playwright() as pw:
     assert p.locator('strong').all_text_contents()==['07:30','09:30']
     click('07:30')
     assert p.locator('.wheel').first.evaluate('n=>n.scrollTop')==336
-    for s in ['Mo','Tu','We','Th','Fr']:
+    assert p.get_by_text('Once',exact=True).get_attribute('aria-pressed')=='true'
+    click('Recurring')
+    for s in ['Sa','Su']:
         click(s)
     p.locator('.fade input, input[type=checkbox]').last.click()
     p.mouse.move(0,0)
     p.wait_for_timeout(150)
     p.screenshot(path='wakepulse.png')
     click('Save')
+    click('07:30')
+    assert p.get_by_text('Recurring',exact=True).get_attribute('aria-pressed')=='true'
+    assert p.get_by_text('Sa',exact=True).get_attribute('aria-pressed')=='false'
+    click('‹ Alarms')
     p.locator('.alarm input').first.click()
     p.get_by_text('Saved · Off').wait_for()
     click('09:30')
