@@ -52,7 +52,10 @@ async def main():
             return await hass.services.async_call("wakepulse", "alarms", {"op":op,**data}, blocking=True, return_response=True)
         item = dict(time="09:30", days=[], enabled=True, speaker="media_player.demo",
                     volume=40, fade=False, media="library://track/12",title="Demo",kind="music")
+        assert hass.states.is_state("binary_sensor.wakepulse_alarm", "off")
         first = await call("save", revision=0, item=item)
+        await hass.async_block_till_done()
+        assert hass.states.is_state("binary_sensor.wakepulse_alarm", "on")
         await call("save",revision=1,item=dict(item, time="11:00"))
         assert await hass.config_entries.async_reload(entry.entry_id)
         stored = await call("list")

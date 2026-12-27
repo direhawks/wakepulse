@@ -23,7 +23,7 @@
   .wheel{width:93px;height:144px;overflow:auto;scrollbar-width:none;scroll-snap-type:y mandatory;overscroll-behavior:contain;mask-image:linear-gradient(transparent,black 35% 65%,transparent)}
   .wheel div{height:48px;line-height:48px;text-align:center;scroll-snap-align:center;font-variant-numeric:tabular-nums;cursor:pointer}
   .wheel:before,.wheel:after{content:'';display:block;height:48px}
-  .day{flex:1;padding:10px 0;font-size:14px}.day[aria-pressed=true]{background:#86e5cd;color:#10242a}
+  .row[hidden]{display:none}.day{flex:1;padding:10px 0;font-size:14px}.day[aria-pressed=true]{background:#86e5cd;color:#10242a}
   select,.wide{width:100%;margin:5px 0;white-space:normal;overflow-wrap:anywhere}
   output{color:#8cebc9;display:block;font-size:14px;overflow-wrap:anywhere}
   .danger{color:#ffaaa7;background:transparent}
@@ -76,7 +76,7 @@
         const row=el(body,'div','','row alarm');
         const b=el(row,'button','','grow',()=>edit(id));
         el(b,'strong',a.time);
-        el(b,'small',next(a)+' · '+name(a.speaker));
+        el(b,'small',(a.days.length===7?t('Dagligt','Daily'):a.days.length?a.days.map(d=>labels[d]).join(' '):t('Enkelt','Once'))+' · '+next(a)+' · '+name(a.speaker));
         el(b,'small',a.title||a.media);
         toggle(row,a.time,a.enabled,v=>save(id,{...a,enabled:v}));
       }
@@ -109,16 +109,31 @@
       el(clock,'span',':');
       const minute=wheel(clock,60,+a.time.slice(3),t('Minutter','Minutes'));
       const read=()=>a.time=pad(hour())+':'+pad(minute());
-      const repeat=el(body,'small');
-      const update=()=>repeat.textContent=a.days.length?t('Gentag','Repeat'):t('Én gang · næste forekomst','Once · next occurrence');
-      update();
+      const modes=el(body,'div','','row');
+      const once=el(modes,'button',t('Enkelt','Once'),'day',()=>change(false));
+      const repeat=el(modes,'button',t('Gentagende','Recurring'),'day',()=>change(true));
       const days=el(body,'div','','row');
+      let remembered=a.days.length?a.days:[0,1,2,3,4,5,6];
+      function change(recurring){
+        if(a.days.length)remembered=a.days;
+        a.days=recurring?remembered:[];
+        once.ariaPressed=String(!recurring);
+        repeat.ariaPressed=String(recurring);
+        days.hidden=!recurring;
+        Array.from(days.children).forEach((b,i)=>b.ariaPressed=String(a.days.includes(i)));
+      }
       labels.forEach((s,i)=>{
         const b=el(days,'button',s,'day',()=>{
+          if(a.days.length===1 && a.days.includes(i)){
+            status.textContent=t('Vælg mindst én dag eller Enkelt','Select at least one day or Once');
+            return;
+          }
+          status.textContent='';
           a.days=a.days.includes(i)?a.days.filter(d=>d!==i):[...a.days,i].sort();
-          b.ariaPressed=String(a.days.includes(i));update();
-        });b.ariaPressed=String(a.days.includes(i));
+          b.ariaPressed=String(a.days.includes(i));
+        });
       });
+      change(a.days.length>0);
       const speaker=el(body,'select');speaker.ariaLabel=t('Højttaler','Speaker');
       for(const k of new Set([...players,a.speaker]))speaker.add(new Option(name(k),k));
       speaker.value=a.speaker;

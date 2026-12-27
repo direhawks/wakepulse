@@ -12,6 +12,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
@@ -53,11 +54,13 @@ async def async_setup_entry(hass, entry):
     state = await store.async_load() or {"revision": 0, "alarms": {}}
     lock = asyncio.Lock()
     playing = {}
+    entry.runtime_data = state
 
     async def commit(alarms):
         updated = {"revision": state["revision"] + 1, "alarms": alarms}
         await store.async_save(updated)
         state.update(updated)
+        async_dispatcher_send(hass, "wakepulse_changed")
 
     async def play(item, context=None, preview=False):
         speaker = item["speaker"]
@@ -144,6 +147,7 @@ async def async_setup_entry(hass, entry):
                 entry.async_create_background_task(hass, ring(item), "WakePulse playback")
 
     await tick(None)
+    await hass.config_entries.async_forward_entry_setups(entry, ["binary_sensor"])
     hass.services.async_register(DOMAIN, "alarms", handle, schema=SCHEMA,
                                  supports_response=SupportsResponse.ONLY)
     entry.async_on_unload(async_track_time_change(hass, tick, second=0))
@@ -151,6 +155,8 @@ async def async_setup_entry(hass, entry):
 
 
 async def async_unload_entry(hass, entry):
+    if not await hass.config_entries.async_unload_platforms(entry, ["binary_sensor"]):
+        return False
     hass.services.async_remove(DOMAIN, "alarms")
     return True
 
