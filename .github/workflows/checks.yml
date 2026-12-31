@@ -32,7 +32,7 @@ jobs:
           persist-credentials: false
       - run: |
           node --check custom_components/wakepulse/wakepulse.js
-          python3 -m pip install playwright==1.56.0
+          python3 -m pip install playwright==1.62.0
           python3 tests/browser.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 import shutil
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=shutil.which("google-chrome"))
+    browser = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
     p = browser.new_page(viewport={"width":550,"height":740})
     p.set_default_timeout(2500)
     p.set_content('<body style="background:#25384d"><homepulse-card></homepulse-card></body>')
